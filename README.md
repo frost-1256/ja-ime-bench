@@ -165,8 +165,20 @@ Decontamination checks:
   engine output.
 - Every item carries its source URL, revision/commit date and license.
 
-First-run result with Sweet IME + Sweet-zenz v1.2 Q8: **TBD** (to be filled
-after the single frozen run).
+First-run result with Sweet IME + Sweet-zenz v1.2 Q8. Accuracy is from the
+single frozen run; timings are the median of three passes on the same Ryzen 5
+5600X:
+
+| Source | Items | Strict | MinCER | Mean ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wikipedia new pages | 48 | 41/48 (85.4%) | 1.63% | 66.93 | 181.52 |
+| Wikipedia edits | 19 | 13/19 (68.4%) | 2.42% | 66.05 | 129.05 |
+| GitHub READMEs | 17 | 14/17 (82.4%) | 1.05% | 32.80 | 60.71 |
+| **all** | 84 | **68/84 (81.0%)** | **1.69%** | **59.87** | **129.16** |
+
+The 95% Wilson interval is 71.3-87.9%. The set was committed as `c4edb45`
+before the first run and was not changed afterward. These longer, rarer
+sentences are slower than `bench500`.
 
 This is a small, encyclopedic/technical probe, not an everyday benchmark. It
 supplements `bench500` and is not calibrated to the 80% target. GitHub recency
