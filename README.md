@@ -109,6 +109,37 @@ The model is not distributed with this repository.
    parameters on `bench500`; use `standard`, a separate development corpus, or
    a private split instead.
 
+## Validity and contamination
+
+- **No overlap with existing evaluation data.** All 500 readings, all references,
+  and every reference of 12 or more characters were checked against AJIMEE-Bench
+  v1/v2. Exact reading overlap, exact reference overlap, and substring overlap
+  are all zero. Exact `(reading, reference)` pairs also do not overlap
+  `everyday.tsv` or `newwords.tsv`.
+- **The exact items postdate the model.** `sweet-v1.2-q8.swz` was created on
+  2026-12-09; these items were written on 2026-12-12. The exact sentences cannot
+  have been in that model's training data. The training corpus is not available,
+  so phrase-level familiarity with common names, idioms or phrasing cannot be
+  excluded. That is general language knowledge, not item leakage.
+- **No dictionary injection.** The measurements use the normal Mozc/Sudachi
+  system dictionary. No benchmark item was added to it, and no user dictionary
+  is loaded. The benchmark words are ordinary vocabulary that any Japanese IME
+  dictionary contains.
+- **The 81.8% is a calibrated regression baseline, not an unbiased held-out
+  estimate.** Probe sets showed how each slice behaved; the 500-item mix was
+  chosen to land near 80%, readings were corrected after independent review,
+  and the 290 everyday items had already been measured in the 400-item standard
+  set. One ambiguous sentence was clarified (`東京と新大阪` vs `東京都新大阪`);
+  no reference was rewritten to match engine output, and no item was removed
+  because v1.2 failed it.
+- **The standard set's accepted variants are output-informed.** The 31 alternate
+  spellings were added after the first run. They do not change the strict score;
+  use strict Acc@1 when comparing across versions.
+
+For an unbiased estimate, freeze a fresh split before running it and do not
+adjust composition, readings or references afterward. Treat `bench500` as a
+development and regression target, not as evidence of unseen generalization.
+
 ## Metrics
 
 - **Strict Acc@1** - the first candidate equals the authored reference.
