@@ -166,9 +166,18 @@ Decontamination checks:
 - Every item carries its source URL, revision or repository timestamp, and
   license.
 
-First-run result with Sweet IME + Sweet-zenz v1.2 Q8. Accuracy is from the
-single frozen run; timings are the median of three passes on the same Ryzen 5
-5600X:
+Sweet IME results on the frozen set. The engine is `main` at `626ee44` with
+the benchmark runner; the dictionary is `data/system.dict`. Accuracy is from
+the frozen set; timings are the median of three passes on the same Ryzen 5
+5600X.
+
+| Engine | Strict | MinCER | Mean ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Dictionary only | 33/84 (39.3%) | 5.49% | 0.39 | 0.62 |
+| + zenz v3.1 xsmall | 46/84 (54.8%) | 3.61% | 14.76 | 37.21 |
+| + Sweet-zenz v1.2 Q8 | **68/84 (81.0%)** | **1.69%** | **59.87** | **129.16** |
+
+Per source with Sweet-zenz v1.2:
 
 | Source | Items | Strict | MinCER | Mean ms | p95 ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -178,8 +187,9 @@ single frozen run; timings are the median of three passes on the same Ryzen 5
 | **all** | 84 | **68/84 (81.0%)** | **1.69%** | **59.87** | **129.16** |
 
 The 95% Wilson interval is 71.3-87.9%. The set was committed as `c4edb45`
-before the first run and was not changed afterward. These longer, rarer
-sentences are slower than `bench500`.
+before the first run and was not changed afterward. v1.2 is about four times
+slower than zenz v3.1 xsmall here, but converts far more of these long, rare
+sentences correctly. These longer sentences are also slower than `bench500`.
 
 This is a small, encyclopedic/technical probe, not an everyday benchmark. It
 supplements `bench500` and is not calibrated to the 80% target. GitHub recency
