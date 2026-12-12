@@ -228,10 +228,10 @@ python tools/run_sweet_ime.py \
   --set sets/bench500.jsonl
 ```
 
-Omit `--zenz` to measure the dictionary alone. The runner needs the
-`eval-practical` command from Sweet IME PR #346 (or a build containing it). It
-sets `SWEET_DUMP`, reads the per-item timings, and prints both the CLI output
-and a Markdown table.
+Omit `--zenz` to measure the dictionary alone. The runner uses Sweet IME's
+`eval-practical` command, merged into `main` via PR #346. It sets
+`SWEET_DUMP`, reads the per-item timings, and prints both the CLI output and a
+Markdown table.
 
 To score any other IME, write one prediction per line:
 
