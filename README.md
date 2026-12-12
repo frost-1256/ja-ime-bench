@@ -14,6 +14,7 @@ Sweet-zenz v1.2 (Q8)**. The measured baseline is **81.8% (409/500)**.
 | --- | ---: | --- |
 | `sets/bench500.jsonl` | 500 | Primary benchmark. One reference per item; strict exact match. |
 | `sets/standard.jsonl` | 400 | Easier everyday regression set. Allows common alternate orthography. |
+| `sets/holdout-2026-12.jsonl` | 84 | Decontaminated post-cutoff holdout (Wikipedia + GitHub). Not calibrated. |
 
 `bench500.jsonl` SHA-256:
 `56dba53032e5b7ccc2a9c79bf993fc89d168c2c9142264276c50ce1cb6e90876`
@@ -140,6 +141,39 @@ For an unbiased estimate, freeze a fresh split before running it and do not
 adjust composition, readings or references afterward. Treat `bench500` as a
 development and regression target, not as evidence of unseen generalization.
 
+## Decontaminated holdout (2026-12)
+
+`sets/holdout-2026-12.jsonl` is a separate 84-item probe built from text
+published after the Sweet-zenz v1.2 artifact (created 2026-12-09 00:49):
+
+| Source | Items | Cutoff rule |
+| --- | ---: | --- |
+| Japanese Wikipedia new pages | 48 | Page created after 2026-12-09T01:00Z |
+| Japanese Wikipedia edits | 19 | Diff added after the same cutoff |
+| GitHub READMEs | 17 | Repository pushed after the cutoff; MIT, Apache-2.0 or CC license |
+
+The set was frozen before the first Sweet IME + v1.2 run. SHA-256:
+`24f3c922be25265c346bcc51b3476fa5632d8bfb561c79071929911180493c31`.
+
+Decontamination checks:
+
+- Exact reading and reference overlap with AJIMEE-Bench v1/v2, `bench500`,
+  `standard`, `everyday.tsv` and `newwords.tsv` is zero.
+- The largest 8-character n-gram containment against those sets is 0.11.
+- Readings were generated with UniDic and cross-checked with Sudachi; items
+  with uncertain readings or broken Markdown were dropped, not selected by
+  engine output.
+- Every item carries its source URL, revision/commit date and license.
+
+First-run result with Sweet IME + Sweet-zenz v1.2 Q8: **TBD** (to be filled
+after the single frozen run).
+
+This is a small, encyclopedic/technical probe, not an everyday benchmark. It
+supplements `bench500` and is not calibrated to the 80% target. GitHub recency
+is weaker than Wikipedia: the repository was pushed after the cutoff, but the
+README text itself may be older. Phrase-level familiarity with common facts
+cannot be excluded even when the exact sentence is new.
+
 ## Metrics
 
 - **Strict Acc@1** - the first candidate equals the authored reference.
@@ -205,7 +239,17 @@ python tools/score.py --set sets/bench500.jsonl --predictions predictions.jsonl
 
 ## License
 
-The benchmark data in `sets/` is released under
-[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) - see
-`LICENSE-DATA`. The Python tools are released under the MIT License - see
-`LICENSE`.
+`sets/bench500.jsonl` and `sets/standard.jsonl` are released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+`sets/holdout-2026-12.jsonl` is a mixed-license collection:
+
+- Japanese Wikipedia items are derived from
+  [Japanese Wikipedia](https://ja.wikipedia.org/) and are licensed under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The
+  `source` object records the article title, revision, timestamp and URL.
+- GitHub items remain under the license recorded in each `source.license`
+  (MIT, Apache-2.0 or CC). The `source` object records the repository URL.
+
+See `LICENSE-DATA` for the summary. The Python tools are released under the
+MIT License - see `LICENSE`.

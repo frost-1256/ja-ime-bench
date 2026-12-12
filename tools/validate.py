@@ -9,6 +9,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+HOLDOUT_COUNTS = {
+    "wikipedia-new": 48,
+    "wikipedia-edit": 19,
+    "github": 17,
+}
+
 BENCH_COUNTS = {
     "chat": 37,
     "email": 36,
@@ -54,7 +60,7 @@ def is_reading_char(ch: str) -> bool:
     return (
         "\u3041" <= ch <= "\u3096"
         or ch == "ー"
-        or ch in "、。！？"
+        or ch in "、。！？%％＝・"
         or ch.isascii() and ch.isdigit()
     )
 
@@ -94,6 +100,41 @@ def check_common(path: Path, items: list[dict], *, variants: bool) -> None:
             expected_sentences.add(reference)
 
 
+def check_holdout(path: Path, items: list[dict]) -> None:
+    ids = set()
+    readings = set()
+    expected_sentences = set()
+    for item in items:
+        item_id = item.get("id")
+        category = item.get("category")
+        reading = item.get("reading")
+        expected = item.get("expected")
+        source = item.get("source")
+        if not item_id or not category or not reading or not expected or not source:
+            raise SystemExit(f"{path}: incomplete item: {item}")
+        if item_id in ids:
+            raise SystemExit(f"{path}: duplicate id {item_id}")
+        ids.add(item_id)
+        if reading in readings:
+            raise SystemExit(f"{path}: duplicate reading in {item_id}")
+        readings.add(reading)
+        if not all(is_reading_char(ch) for ch in reading):
+            raise SystemExit(f"{path}: non-kana reading in {item_id}: {reading}")
+        if len(expected) != 1:
+            raise SystemExit(f"{path}: {item_id} must have exactly one reference")
+        sentence = expected[0]
+        if not sentence or any(ch.isspace() for ch in sentence):
+            raise SystemExit(f"{path}: bad reference in {item_id}")
+        if sentence in expected_sentences:
+            raise SystemExit(f"{path}: duplicate reference in {item_id}")
+        expected_sentences.add(sentence)
+        if not source.get("license"):
+            raise SystemExit(f"{path}: {item_id} has no source license")
+        if not source.get("url"):
+            raise SystemExit(f"{path}: {item_id} has no source URL")
+    check_counts(path, items, HOLDOUT_COUNTS)
+
+
 def check_counts(path: Path, items: list[dict], counts: dict[str, int]) -> None:
     actual = Counter(item["category"] for item in items)
     if actual != Counter(counts):
@@ -109,6 +150,7 @@ def main() -> None:
 
     bench_path = args.root / "sets" / "bench500.jsonl"
     standard_path = args.root / "sets" / "standard.jsonl"
+    holdout_path = args.root / "sets" / "holdout-2026-12.jsonl"
 
     bench = load(bench_path)
     check_common(bench_path, bench, variants=False)
@@ -118,8 +160,12 @@ def main() -> None:
     check_common(standard_path, standard, variants=True)
     check_counts(standard_path, standard, STANDARD_COUNTS)
 
+    holdout = load(holdout_path)
+    check_holdout(holdout_path, holdout)
+
     print(f"{bench_path.name}: {len(bench)} items, {len(BENCH_COUNTS)} categories")
     print(f"{standard_path.name}: {len(standard)} items, {len(STANDARD_COUNTS)} categories")
+    print(f"{holdout_path.name}: {len(holdout)} items, {len(HOLDOUT_COUNTS)} categories")
     print("ok")
 
 
