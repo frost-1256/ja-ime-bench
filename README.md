@@ -163,7 +163,8 @@ Decontamination checks:
 - Readings were generated with UniDic and cross-checked with Sudachi; items
   with uncertain readings or broken Markdown were dropped, not selected by
   engine output.
-- Every item carries its source URL, revision/commit date and license.
+- Every item carries its source URL, revision or repository timestamp, and
+  license.
 
 First-run result with Sweet IME + Sweet-zenz v1.2 Q8. Accuracy is from the
 single frozen run; timings are the median of three passes on the same Ryzen 5
