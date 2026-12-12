@@ -1,0 +1,180 @@
+# ja-ime-bench
+
+A neutral, deliberately strict benchmark for Japanese IMEs. It covers ordinary
+chat, email, schedules, work, technology, news and study text, then adds
+numbers, proper nouns, idioms, rare surnames and literary expressions. The
+primary 500-item set is intended for finished builds, not for tuning.
+
+The difficulty target is **about 80% strict exact match with Sweet IME +
+Sweet-zenz v1.2 (Q8)**. The measured baseline is **81.8% (409/500)**.
+
+## Sets
+
+| File | Items | Purpose |
+| --- | ---: | --- |
+| `sets/bench500.jsonl` | 500 | Primary benchmark. One reference per item; strict exact match. |
+| `sets/standard.jsonl` | 400 | Easier everyday regression set. Allows common alternate orthography. |
+
+`bench500.jsonl` SHA-256:
+`56dba53032e5b7ccc2a9c79bf993fc89d168c2c9142264276c50ce1cb6e90876`
+
+`standard.jsonl` SHA-256:
+`8106b3bc5a0a0ede68b1ba661e2e3b55251948c5f3da3f525df5737697cac57e`
+
+Each line is a JSON object:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | `category-NNN`, unique |
+| `category` | Category name |
+| `reading` | Hiragana/digit input, including punctuation |
+| `expected` | Accepted outputs. `bench500` has exactly one; `standard` may have one alternate spelling |
+| `context` | Not used in version 1 |
+
+## Composition of `bench500`
+
+| Category | Items | Content |
+| --- | ---: | --- |
+| `chat` | 37 | Casual messages, plans, reactions |
+| `email` | 36 | Business email, requests, acknowledgements |
+| `schedule` | 36 | Dates, times, reservations, travel |
+| `life` | 36 | Shopping, food, health, home |
+| `work` | 36 | Meetings, reports, proposals |
+| `tech` | 36 | Phones, PCs, apps, accounts, networks |
+| `news` | 36 | Short expository and news-style sentences |
+| `study` | 37 | School, lessons, homework, exams |
+| `numbers` | 50 | Dates, counters, money, fractions, special readings |
+| `proper` | 50 | Historical figures, companies, stations, landmarks, places |
+| `idioms` | 30 | Common four-character idioms and set phrases |
+| `names` | 50 | Real but rare surnames with nonstandard readings |
+| `classical` | 30 | Literary and editorial expressions |
+
+The eight everyday categories are drawn from `standard.jsonl`. The hard slices
+are intentionally over-weighted: numbers and rare names are each 10% of the
+set, so a dictionary-only IME will score well below 80%.
+
+## Baseline
+
+Windows release build on a Ryzen 5 5600X, `data/system.dict`, one pass after
+loading the model. v1.2 numbers are the median of three runs; the other two are
+single reference runs. Timings vary with CPU load; compare medians of repeated
+runs.
+
+| Engine | Strict Acc@1 | MinCER | Mean | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Dictionary only | 74.4% (372/500) | 3.58% | 0.11 ms | 0.20 ms |
+| + zenz v3.1 xsmall | 76.0% (380/500) | 3.43% | 3.78 ms | 6.01 ms |
+| + Sweet-zenz v1.2 Q8 | **81.8% (409/500)** | **2.43%** | **18.31 ms** | **28.64 ms** |
+
+The 95% Wilson interval for the v1.2 strict score is 78.2-84.9%. The v1.2 model
+file used here is `sweet-v1.2-q8.swz`, SHA-256
+`692a25e2e7419ac1e4cd5906ba27a3e925a5db2a2930b8242ed65fe74bd9e80`.
+The model is not distributed with this repository.
+
+### Per category (Sweet-zenz v1.2)
+
+| Category | Items | Strict | MinCER | Mean ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| chat | 37 | 32/37 (86.5%) | 1.59% | 15.19 | 31.10 |
+| email | 36 | 33/36 (91.7%) | 0.47% | 18.70 | 26.04 |
+| schedule | 36 | 36/36 (100.0%) | 0.00% | 17.29 | 23.02 |
+| life | 36 | 33/36 (91.7%) | 0.66% | 17.01 | 25.18 |
+| work | 36 | 34/36 (94.4%) | 0.44% | 17.72 | 24.82 |
+| tech | 36 | 34/36 (94.4%) | 0.38% | 16.73 | 24.82 |
+| news | 36 | 35/36 (97.2%) | 0.16% | 18.90 | 25.27 |
+| study | 37 | 36/37 (97.3%) | 0.36% | 16.99 | 22.86 |
+| numbers | 50 | 15/50 (30.0%) | 8.40% | 22.80 | 42.20 |
+| proper | 50 | 43/50 (86.0%) | 1.14% | 19.65 | 28.29 |
+| idioms | 30 | 29/30 (96.7%) | 0.83% | 17.16 | 22.46 |
+| names | 50 | 26/50 (52.0%) | 8.52% | 19.10 | 33.80 |
+| classical | 30 | 23/30 (76.7%) | 4.64% | 18.50 | 33.67 |
+| **all** | 500 | **409/500 (81.8%)** | **2.43%** | **18.31** | **28.64** |
+
+## Construction and neutrality
+
+1. Items were written for this repository before conversion results were
+   inspected. Categories and counts were fixed first; items were not selected
+   by difficulty or by whether a particular engine passes.
+2. Readings were generated with fugashi 1.5.2 and unidic-lite 1.0.8, then every
+   token was reviewed independently of any IME. Numbers, rare names and
+   literary expressions use manually written readings to avoid analyzer errors.
+3. Separate probe sets were used to calibrate the mix of everyday, number,
+   proper-noun and rare-name items. No item was removed or replaced after the
+   final 500-item run.
+4. `bench500` is strict: the first candidate must equal the single authored
+   reference exactly. Orthographic choices, including kanji numerals in the
+   `numbers` category, are part of the target. `standard` is the easier
+   companion set and accepts 31 common alternate spellings.
+5. The set is frozen. Do not tune dictionaries, weights, prompts or search
+   parameters on `bench500`; use `standard`, a separate development corpus, or
+   a private split instead.
+
+## Metrics
+
+- **Strict Acc@1** - the first candidate equals the authored reference.
+- **Accepted Acc@1** - the first candidate equals any reference. For
+  `bench500` this is identical to strict.
+- **MinCER** - minimum character error rate over the references, using Unicode
+  scalar values. Lower is better.
+- **Latency** - conversion time per sentence from the IME. Model and dictionary
+  load are excluded. Report mean and p95, and compare medians of at least three
+  runs.
+
+## Running
+
+Python 3.12 or newer is required. The tools use only the standard library.
+
+Validate the checked-in data:
+
+```sh
+python tools/validate.py
+```
+
+Run Sweet IME and score accuracy plus speed:
+
+```sh
+python tools/run_sweet_ime.py \
+  --cli /path/to/sweet-cli \
+  --dict /path/to/system.dict \
+  --zenz /path/to/sweet-v1.2-q8.swz \
+  --set sets/bench500.jsonl
+```
+
+Omit `--zenz` to measure the dictionary alone. The runner needs the
+`eval-practical` command from Sweet IME PR #346 (or a build containing it). It
+sets `SWEET_DUMP`, reads the per-item timings, and prints both the CLI output
+and a Markdown table.
+
+To score any other IME, write one prediction per line:
+
+```json
+{"id": "chat-005", "output": "めっちゃ美味しかった！", "ms": 12.3}
+```
+
+or `id<TAB>output<TAB>ms`, then run:
+
+```sh
+python tools/score.py --set sets/bench500.jsonl --predictions predictions.jsonl
+```
+
+`--json path.json` writes the full summary as JSON.
+
+## Limitations
+
+- The set is authored, not a random sample of real user input. It cannot cover
+  every register, dialect, name, or domain term.
+- Version 1 has no left context; each sentence is converted in isolation.
+- Only the first candidate is scored. Candidate-list recall is not measured.
+- Rare surnames and special number readings are over-weighted on purpose. They
+  are practical in news, forms and mail, but they are not everyday frequency.
+- Five hundred items give roughly a 3.5-point standard error near 80%; small
+  differences between builds need repeated runs.
+- Strict exact match penalizes valid alternate orthography. Use
+  `standard.jsonl` for the more forgiving view.
+
+## License
+
+The benchmark data in `sets/` is released under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) - see
+`LICENSE-DATA`. The Python tools are released under the MIT License - see
+`LICENSE`.
